@@ -1,0 +1,5 @@
+- [Perfil do usuário](user-profile.md) — dono do Via Fidei, PT-BR, veio do Copilot/Cursor
+- [Perguntar antes de assumir](ask-before-assuming.md) — dúvidas de produto/domínio: perguntar, não supor
+- [Sem rodapé do Claude nos PRs](no-pr-attribution.md) — não incluir "Generated with Claude Code" na descrição de PR
+- [Regra do cargo do clero](clergy-role-rule.md) — uma igreja por vez; cargo muda com o tempo e deve ficar no vínculo
+- [Modo orquestrador](orchestration-mode.md) — sessões paralelas commitam e abrem PR; usuário mergeia; board centralizado
