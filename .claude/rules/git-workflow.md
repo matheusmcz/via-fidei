@@ -57,7 +57,9 @@ Explicação quando necessário.
 - [ ] Empty states tratados
 ```
 
+- **Sem rodapé de atribuição:** o corpo termina no checklist. Não incluir a linha "🤖 Generated with Claude Code" nem variações (pedido do usuário no PR #19, 30/10/2026). Em commit, a linha `Co-Authored-By` continua valendo.
 - Abrir com `gh pr create --base develop` (GitHub CLI autenticado na conta `matheusmcz`). Mostrar título e descrição ao usuário antes de criar (no modo orquestrador, D12, a sessão abre direto e o orquestrador reporta o PR; o merge continua com o usuário).
+- Conferir `gh auth status` **antes** de abrir o PR: a conta ativa do `gh` é por host, não por diretório, e quando está na conta de trabalho o `gh pr create` falha com 404 (ou o push HTTPS com `Invalid username or token`). Trocar com `gh auth switch --hostname github.com --user matheusmcz`.
 
 ## Board
 
