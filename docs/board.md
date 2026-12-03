@@ -165,8 +165,7 @@ _O **VF-120** foi cancelado em 08/11/2026: registrava uma exceção para version
 
 ### Ambiente e ferramentas
 
-- [ ] **VF-060 · Node local na versão 24** — a máquina local roda Node 22; `engines` e `.nvmrc` pedem 24.x. Origem: `análise`.
-- [ ] **VF-061 · `package-lock.json` solto na pasta home** (`~/package-lock.json`) — faz o Next inferir a raiz errada do workspace (aviso no lint e no build). Origem: `análise`.
+- [ ] **VF-060 · Node local divergente do `engines`** — a divergência **inverteu de sinal** na máquina nova (conferido em 03/12/2026): o padrão agora é **Node 26.14.0**, *acima* do `engines: 24.x` e do `.nvmrc` (`24`); a v24.23.0 existe no nvm, mas não é a padrão. O CI roda Node 24. **Decisão sua:** subir `engines`/`.nvmrc`/CI para 26, ou fixar o 24 como padrão local (`nvm alias default 24`). Enquanto isso, as sessões precisam prefixar os comandos com `export PATH="$HOME/.nvm/versions/node/v24.23.0/bin:$PATH"` — e os prompts antigos citam `v24.14.0`, que não existe nesta máquina. Origem: `análise`.
 - [ ] **VF-109 · Tela de auditoria no admin** — hoje o `audit_log` só pode ser lido pela API ou pelo SQL Editor. Depende das respostas em **Perguntas em aberto**. Origem: `revisão` (VF-093).
 - [ ] **VF-064 · Portar comandos e agentes do Cursor para o Claude Code** — `reviewer`, `qa-tester` e `verifier` já viraram os agentes `reviewer` e `tester` (VF-004). Faltam `.cursor/commands` (commit, create-pr, qa, add-church, build-check…), o agente `data-auditor` e as `.cursor/skills`. Origem: `análise`.
 
@@ -221,6 +220,7 @@ _O **VF-120** foi cancelado em 08/11/2026: registrava uma exceção para version
 
 - [x] **VF-085 + VF-104** · `AuthProvider` com uma fonte só de carregamento (dedupe por identidade da sessão, guarda de corrida e prazo de 8 s), `supabase-js` fora do bundle do visitante anônimo por `import()` dinâmico (First Load JS das páginas públicas: 222 kB → 168 kB, ISR preservado) e permissão da UI **por tipo de dado** em `canEditChurchData` (identidade da igreja e clero só do admin — D3, D11, D14, D15). 26 mutantes dirigidos, todos mortos; 4 rodadas de revisão (ver VF-125) — PR #41 (03/12)
 - [x] **VF-108** · Retenção de 2 anos e anonimização do `audit_log` (D22): trigger `profiles_anonymize_audit_log` mascara nome e e-mail em todo o log ao excluir um editor, inclusive no registro do próprio `DELETE`; `anonymize_profiles_in_audit_log()` serve ao trigger e ao backfill dos perfis já excluídos; `purge_audit_log()` sem parâmetro e com `EXECUTE` só para o `service_role`. `actor_id` e `record_pk` continuam no log. 14 testes novos no projeto `db` (59 no total), validados por mutação dirigida. **Agendamento da limpeza em aberto** (`pg_cron` ou job externo); até existir, `select public.purge_audit_log();` manual (migration `019`) — PR #42 (03/12)
+- [x] **VF-061** · `package-lock.json` solto na pasta home: não existe na máquina nova, e o `npm run build` não emite mais o aviso de raiz do workspace (conferido em 03/12)
 - [x] Regras: rodapé "Generated with Claude Code" proibido no corpo do PR e conferência de `gh auth status` antes de abrir PR (a conta ativa do `gh` é por host, não por diretório) — PR #43 (02/12)
 
 ### Novembro/2026
