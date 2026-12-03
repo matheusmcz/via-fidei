@@ -2,7 +2,7 @@
 
 Controle das demandas do projeto: o que está em andamento, o que falta fazer, as decisões tomadas e o que já foi entregue.
 
-**Atualizado em:** 12/11/2026 (Fase 2: leva 3, onda 1 concluída)
+**Atualizado em:** 03/12/2026 (Fase 2: leva 3, onda 2 concluída)
 
 ## Como usar
 
@@ -13,6 +13,7 @@ Controle das demandas do projeto: o que está em andamento, o que falta fazer, a
   - `avaliação`: identificado na avaliação técnica de 30/10/2026 (segurança, performance, Supabase, arquitetura).
   - `decisão`: consequência de uma decisão registrada na seção **Decisões**.
   - `revisão`: achado médio ou baixo do agente `reviewer` adiado para depois. Leva o ID do achado e a demanda de origem, ex.: `revisão` (R2-3 em VF-021) · médio.
+  - `processo`: lacuna no próprio fluxo de trabalho (etapa obrigatória do `dev-workflow.md` que não aconteceu), e não no código.
 - Ao concluir um item, marcar `[x]`, mover para **Concluído** com a data e citar o PR.
 - **Severidade** (mesma escala do agente `reviewer`): `crítico`, `alto`, `médio` ou `baixo`. A ordem dentro de cada seção não é prioridade: a prioridade sugerida está na **Triagem**.
 
@@ -22,13 +23,19 @@ Controle das demandas do projeto: o que está em andamento, o que falta fazer, a
 
 Trabalho em fases, com sessões paralelas coordenadas por uma sessão orquestradora (D12). Cada sessão trabalha em uma branch própria a partir de `develop` e abre um PR; o merge é do usuário.
 
-A **leva 3 da Fase 2** está em andamento, com a **onda 1 concluída**: VF-107 (PR #38, 08/11) e o núcleo do VF-098 (PR #39, 09/11), as duas mergeadas na `develop`. _Nenhuma sessão rodando agora._
+A **leva 3 da Fase 2** está em andamento, com as **ondas 1 e 2 concluídas**:
+
+- onda 1: VF-107 (PR #38, 08/11) e o núcleo do VF-098 (PR #39, 09/11);
+- onda 2: VF-108 (PR #42) e VF-085 + VF-104 (PR #41), mergeadas em 03/12.
+
+_Nenhuma sessão rodando agora._
+
+**Pendente de você:** as queries da migration `019` no SQL Editor de produção (ordem no item concluído do VF-108) e a escolha do agendamento da limpeza do `audit_log` (`pg_cron` ou job externo). Até existir agendamento, a limpeza é manual: `select public.purge_audit_log();`.
 
 **Leva 3 — ondas restantes**
 
 | Onda | Itens | Branch sugerida | Migration |
 |------|-------|-----------------|-----------|
-| 2 | VF-108 (retenção e anonimização, D22) · VF-085 + VF-104 (`auth-provider.tsx`) | `feat/retencao-auditoria` · `fix/auth-provider-e-permissao-ui` | `019` · nenhuma |
 | 3 | VF-086 (middleware) · VF-091 (camadas do admin) | `fix/middleware-sessao` · `refactor/admin-camadas` | nenhuma |
 | 4 | VF-035 (tipos gerados) | `refactor/tipos-gerados` | nenhuma |
 
@@ -38,10 +45,10 @@ No máximo **2 sessões por vez** (limite de uso), com merge do usuário ao fim 
 
 | Fase | Itens | Observação |
 |------|-------|------------|
-| 2 · médios, leva 3 (restante) | VF-108 (retenção e anonimização da auditoria, D22) · VF-085 e VF-104 · VF-086 · VF-091 · VF-035 (tipos gerados) | Auth e admin em sequência (mesmos arquivos). Próxima migration: `019` |
+| 2 · médios, leva 3 (restante) | VF-086 · VF-091 · VF-035 (tipos gerados) | Admin e tipos em sequência (mesmos arquivos). Próxima migration: `020` |
 | 2 · médios, vindos do fatiamento do VF-098 (D23) | VF-114 (job de CI com Docker), VF-115 (pgTAP), VF-116 (paridade SQL/TS), VF-117 (e2e logado e Server Actions) | Para a próxima leva da Fase 2. O VF-117 só vale no CI depois do VF-114 |
 | 2 · com o usuário | VF-087 (histórico de migrations no projeto remoto), VF-089 (backup, tarefa assistida) | VF-010 e o Docker do VF-098 foram resolvidos em 07/11 |
-| 3 · baixos | VF-012, VF-094, VF-096, VF-112 (banco); VF-031, VF-032, VF-095, VF-097, VF-037, VF-033, VF-034, VF-039, VF-110, VF-111; VF-113, VF-118, VF-119, VF-121, VF-122, VF-123, VF-124 (testes e ferramental) | |
+| 3 · baixos | VF-012, VF-094, VF-096, VF-112 (banco); VF-031, VF-032, VF-095, VF-097, VF-037, VF-033, VF-034, VF-039, VF-110, VF-111; VF-113, VF-118, VF-119, VF-121, VF-122, VF-123, VF-124, VF-125 (testes, processo e ferramental) | |
 | 4 · funcionalidades | VF-020, VF-022, VF-024 → VF-021, VF-027, VF-109 → VF-025, VF-026 | As dependências do VF-021 (VF-083, VF-088, VF-093 e VF-105) estão concluídas; VF-025/026 dependem do VF-003; as perguntas do VF-109 são respondidas na hora de implementar |
 
 ---
@@ -56,8 +63,8 @@ Prioridade sugerida, da mais urgente para a menos urgente. A decisão final é d
 |-----------|-------|
 | **Crítico** | _Nenhum._ O VF-080 foi concluído em 30/10. |
 | **Alto** | _Nenhum._ VF-011 e VF-030 concluídos em 31/10. |
-| **Médio** | VF-085 (AuthProvider carrega em dobro) · VF-086 (middleware consulta o Auth a cada requisição) · VF-087 (histórico de migrations no remoto) · VF-089 (backup e pausa do plano gratuito) · VF-091 (admin acessa o banco direto) · VF-108 (retenção e anonimização da auditoria) · VF-035 (tipos gerados) · VF-114 · VF-115 · VF-116 · VF-117 (fatiamento do VF-098) |
-| **Baixo** | VF-012 · VF-094 · VF-095 · VF-096 · VF-097 · VF-031 · VF-032 · VF-037 · VF-106 · VF-110 · VF-111 · VF-112 · VF-113 · VF-118 · VF-119 · VF-121 · VF-122 · VF-123 · VF-124 |
+| **Médio** | VF-086 (middleware consulta o Auth a cada requisição) · VF-087 (histórico de migrations no remoto) · VF-089 (backup e pausa do plano gratuito) · VF-091 (admin acessa o banco direto) · VF-035 (tipos gerados) · VF-114 · VF-115 · VF-116 · VF-117 (fatiamento do VF-098) |
+| **Baixo** | VF-012 · VF-094 · VF-095 · VF-096 · VF-097 · VF-031 · VF-032 · VF-037 · VF-106 · VF-110 · VF-111 · VF-112 · VF-113 · VF-118 · VF-119 · VF-121 · VF-122 · VF-123 · VF-124 · VF-125 |
 
 Pontos fortes confirmados na avaliação, a manter:
 - RLS habilitado em todas as tabelas. Teste anônimo em produção em 30/10: `profiles` e `editor_churches` voltam vazias, as tabelas públicas são legíveis e as funções de checagem respondem `false`.
@@ -90,8 +97,6 @@ Pontos fortes confirmados na avaliação, a manter:
 
 - [ ] **VF-094 · Usuário altera o próprio `email` e `name` em `profiles`** · **baixo** — a política `profiles_update_own` não restringe colunas. O email mostrado no painel admin pode divergir do email real do Auth. Bloquear `email` no trigger da `010` ou ler o email do Auth. Origem: `avaliação` · `008_rls_policies.sql`.
 
-- [ ] **VF-108 · Retenção e anonimização do `audit_log`** (D22) · **médio** — guardar os registros por 2 anos, com limpeza automática, e anonimizar nome e e-mail ao excluir um editor (LGPD). Hoje o `DELETE` de um perfil guarda nome e e-mail em `old_data`, e o `INSERT` e o `UPDATE` também podem guardá-los em `new_data` e `old_data`; nenhuma role da API apaga esses dados. Definir como a limpeza roda (ex.: `pg_cron` no Supabase ou job externo) e cobrir os registros anteriores à exclusão do editor. **Respondido pelo usuário (07/11/2026):** `actor_id` e `record_pk` **continuam** no log — a anonimização alcança só nome e e-mail, porque o rastro de quem fez o quê é o próprio motivo da auditoria e o UUID sozinho não identifica ninguém depois que o perfil sai. Origem: `decisão` + `revisão` (R1-5 em VF-093) · `supabase/migrations/017_auditoria_alteracoes.sql`.
-
 ### Funcional
 
 - [ ] **VF-020 · Botão de sair e indicador de sessão** — a action `logout` existe, mas nenhuma tela a usa. Origem: `doc`.
@@ -102,16 +107,8 @@ Pontos fortes confirmados na avaliação, a manter:
 - [ ] **VF-026 · Fonte única para "clérigo ativo"** — o banco tem `church_clergy.is_active`, mas a página da igreja decide ativo e histórico pela presença de `endDate`. Resolver junto com o VF-025. Substitui a ideia antiga de um campo `clergyHistory` separado; o destino da seção de clérigos anteriores depende do VF-003. Origem: `análise` + `doc` · `lib/utils/clergy.ts`, `lib/supabase/queries/churches.ts`.
 - [ ] **VF-027 · Telas de cadastro administrativo** de igrejas, clérigos e ministérios. Hoje os dados entram por seed, SQL ou Table Editor. Origem: `doc`.
 
-- [ ] **VF-104 · Permissão por tipo de dado na UI da igreja** · **baixo** — `canEditChurch` (`features/auth/auth-provider.tsx`) vale para a igreja inteira, então o editor vinculado vê o lápis no nome da igreja e o lápis/"Adicionar clérigo" na seção Clero, que são só do admin (D3). Pela D15, o editor vê o Clero como o visitante. O banco já recusa a gravação (`014`). Fazer antes do VF-021. Origem: `revisão` (R1-4 em VF-011).
-
 ### Qualidade e confiabilidade
 
-- [ ] **VF-085 · `AuthProvider` carrega o usuário em dobro** · **médio**:
-  - na montagem, `loadUser()` roda direto e de novo no evento `INITIAL_SESSION` do `onAuthStateChange` (perfil e vínculos buscados duas vezes, com corrida de estado), e repete a cada `TOKEN_REFRESHED`;
-  - não há tratamento de erro;
-  - o provider fica no layout raiz, então o cliente `supabase-js` vai no bundle de todos os visitantes, mesmo anônimos.
-
-  Reagir só a `SIGNED_IN`/`SIGNED_OUT`/`USER_UPDATED` e avaliar carregar o provider só quando há sessão. Origem: `avaliação` · `features/auth/auth-provider.tsx`.
 - [ ] **VF-086 · Middleware consulta o Supabase Auth a cada requisição** · **médio** — para quem está logado, `auth.getUser()` faz uma chamada de rede ao Auth em toda navegação, inclusive no prefetch de links. Para visitantes anônimos não há chamada (sem sessão). Avaliar `auth.getClaims()`, disponível na versão instalada, que valida o JWT localmente quando o projeto usa chaves de assinatura assimétricas, e restringir o `matcher` às rotas que dependem de sessão. Origem: `avaliação` · `lib/supabase/middleware.ts`, `middleware.ts`.
 - [ ] **VF-087 · Migrations sem histórico no projeto remoto** · **médio** — as migrations são aplicadas manualmente no SQL Editor, e o histórico remoto só tem a `010`, o que abre espaço para divergência entre o repositório e o banco. **Feito (07–09/11/2026):** o CLI do Supabase virou devDependency fixada na v2.122.0 (D25, chamado com `npx supabase`), o projeto foi linkado e o VF-098 provou que as **18 migrations aplicam do zero, em ordem**, no Supabase local (D10). **Falta a parte remota:** `supabase migration repair` para 001–013 e `supabase db push`, para o histórico do projeto de produção bater com o repositório. As migrations de dados (`011`–`013`) localizam linhas pelo nome do clérigo; preferir chaves estáveis (ver VF-119). Origem: `avaliação` · `supabase/migrations/`.
 - [ ] **VF-089 · Backup e pausa do plano gratuito** · **médio** — confirmar a política de backup do plano atual do Supabase e agendar um dump periódico (`supabase db dump`) guardado fora do Supabase. No plano gratuito o projeto pausa por inatividade e o site fica sem dados (ver VF-030). **Tarefa assistida (07/11/2026):** a sessão escreve o script de dump, o agendamento (launchd no macOS ou GitHub Action com secret) e a documentação; o usuário faz o que depende do painel e de credencial — conferir a política de backup do plano (Database → Backups), fornecer a senha do banco por variável de ambiente ou Keychain (**nunca** no repositório nem em texto na conversa) e escolher onde o dump fica guardado. Momento sugerido: agora que o Supabase local existe (VF-098), dá para testar a restauração de verdade. Origem: `avaliação`.
@@ -132,7 +129,7 @@ Pontos fortes confirmados na avaliação, a manter:
 - [ ] **VF-037 · Seed idempotente** · **baixo** — `npm run seed` usa `insert`; rodar duas vezes gera erros de slug duplicado e dados parciais. Origem: `análise` · `scripts/seed.ts`.
 - [ ] **VF-038 · Avaliar tipos de coluna para datas e horários** — `time`, `end_time` e as datas do clero são `text`. Hoje é intencional para aceitar só o ano. Reavaliar se surgir necessidade de ordenar ou filtrar por data. Origem: `análise`.
 - [ ] **VF-039 · Migrar `next lint` para o ESLint CLI** — `next lint` está obsoleto e foi removido no Next 16. Hoje ele só verifica as pastas padrão (`app`, `components`, `lib`, `pages`, `src`): `features/` e `tests/` ficam de fora. Origem: `análise`.
-- [ ] **VF-040 · Atualizar dependências** — o Next já está na 15.5.28 (VF-080). Aqui fica o restante: `@supabase/supabase-js` 2.99 → 2.118, `@supabase/ssr` 0.9 → 0.12 e Radix; avaliar Next 16 e `lucide-react` 1.x à parte. Ao subir o Next, tratar o override `overrides.next.postcss`: rodar `npm explain postcss`, remover o override se o Next novo já depender de `postcss >= 8.5.23` e removê-lo antes da atualização se ela fixar outra major do postcss (ver "Override do `postcss` no Next" no `ARCHITECTURE.md`). Ao subir para o Next 16, resolver também o 500 genérico do Next (em inglês) que aparece em página ISR sem cache com o Supabase fora do ar, sem passar pelo `error.tsx` (D20). Origem: `análise` + `revisão` (R1-1 em VF-080; VF-092).
+- [ ] **VF-040 · Atualizar dependências** — o Next já está na 15.5.28 (VF-080). Aqui fica o restante: `@supabase/supabase-js` 2.99 → 2.118, `@supabase/ssr` 0.9 → 0.12 e Radix; avaliar Next 16 e `lucide-react` 1.x à parte. Ao subir o Next, tratar o override `overrides.next.postcss`: rodar `npm explain postcss`, remover o override se o Next novo já depender de `postcss >= 8.5.23` e removê-lo antes da atualização se ela fixar outra major do postcss (ver "Override do `postcss` no Next" no `ARCHITECTURE.md`). Ao subir para o Next 16, resolver também o 500 genérico do Next (em inglês) que aparece em página ISR sem cache com o Supabase fora do ar, sem passar pelo `error.tsx` (D20). **Regressão conferida em 03/12/2026:** o `npm audit` voltou a acusar **9 vulnerabilidades** (1 crítica, 1 alta, 7 moderadas) na máquina local, depois de o VF-080 ter zerado em 30/10. Conferir antes de subir as versões. Origem: `análise` + `revisão` (R1-1 em VF-080; VF-092).
 
 - [ ] **VF-099 · `formatInstagramHandle` devolve `@https` para URL** · **baixo** — com `https://instagram.com/paroquia` a regex sem âncora devolve `@https`; o CT-003 espera `@paroquia`. Os dados atuais usam `@handle`, então não aparece no site. Ao corrigir, trocar o `it.fails` de `lib/utils/contact.test.ts` por `it`. Origem: `análise` (achado pelos testes do VF-036) · `lib/utils/contact.ts`.
 - [ ] **VF-102 · Busca e filtro de bairro da home sem rótulo acessível** · **baixo** — o campo "Buscar igreja..." e o select de bairro não têm `label`/`aria-label`. Origem: `análise` (testes do VF-036) · `features/churches/`.
@@ -150,10 +147,12 @@ Pontos fortes confirmados na avaliação, a manter:
 - [ ] **VF-117 · e2e logado (CT-011 a CT-013) e testes das Server Actions de admin no Supabase local** · **médio** — o `test:db` cobre RLS e triggers pelo cliente Supabase, mas não o fluxo de login no navegador nem as Server Actions. Usar o `.env.test` e o seed de `tests/db/seed.ts` para subir o `next start` contra o Supabase local e cobrir CT-011 a CT-013 com usuário logado, mais `createEditor` e as demais actions de `/admin`. Hoje o e2e cobre só a parte deslogada do CT-011 (`/login` com `noindex`, `/admin` → `/login`). Depende do **VF-114** para valer no CI. Origem: `análise` (fatiamento do VF-098, D23).
 - [ ] **VF-118 · Cobrir no projeto `db` as migrations `015` a `018`** · **baixo** — o núcleo do VF-098 cobriu a `010` e a `014`. Faltam, e seguem só em roteiro manual: perfil inicial sem permissão (`015`), CHECKs de formato (`016`), trigger de auditoria da `017` (quem alterou, o quê, `actor_db_role`, `church_id` em cascata) e, da `018`, o `error.code` 23514 com o `details` `<tabela>_<coluna>_not_future`. Inclui também o upsert do seed com `start_date` nulo (índice `church_clergy_church_clergy_start_key`, `nulls not distinct`). Origem: `análise` (fatiamento do VF-098, D23) · `tests/db/`.
 - [ ] **VF-119 · A migration `011` insere clero mesmo em banco vazio** · **baixo** — depois de um `supabase db reset` a tabela `clergy` não fica vazia: a `011` insere `José Elielton da Silva` e `Denis Francisco Menezes` mesmo sem o seed, porque o `where not exists` compara só o nome, e o comentário da migration ("os inserts não fazem nada se o seed ainda não rodou") está errado quanto a isso. O `insert into church_clergy` da mesma migration depende de `ch.slug = 'sao-paulo-apostolo'`, que não existe num banco novo, então as duas linhas ficam **sem vínculo com igreja**. Não afeta produção nem os testes atuais, mas polui qualquer banco recriado e reforça o ponto do VF-087 de que as migrations de dados deveriam usar chaves estáveis. Avaliar separar migrations de schema das de dados. Origem: `análise` (sessão do VF-098) · `supabase/migrations/011_clergy_vital_dates.sql`.
-- [ ] **VF-121 · `.claude/docs/QA.md` desatualizado depois do VF-098** · **baixo** — o QA.md ainda lista só `test:unit`, `test:integration` e `test:e2e`, afirma que "testes que gravam dados … ainda não existem", e o CT-012 e o CT-013 seguem apontando roteiro **manual** no SQL Editor para a `014` e para a escalada de privilégio — o que os 45 testes do `test:db` agora automatizam. Acrescentar o `test:db`, marcar a parte da `010`/`014` como automatizada e ajustar o item "Migration nova aplicada" do checklist de regressão. Não feito na PR #39 porque o QA.md é compartilhado com a leva (o VF-104 mexe no CT-013). Origem: `revisão` (ressalva do `tester` no VF-098) · `.claude/docs/QA.md`.
+- [ ] **VF-121 · Frase contraditória sobre testes que gravam dados no `.claude/docs/QA.md`** · **baixo** — a onda 2 resolveu a maior parte: o `test:db` entrou na lista de comandos, o CT-015 foi criado e o item "Migration nova aplicada" do checklist de regressão já cita a `019`. **Sobrou uma linha:** "Testes que gravam dados (login real, edição, criação de editor) … ainda não existem" contradiz a linha seguinte, que diz que o `test:db` cobre as migrations `010`, `014` e `019`. Reescrever para separar o que o `test:db` automatiza (RLS, triggers e auditoria) do que segue manual (login no navegador e Server Actions, até o VF-117). Origem: `revisão` (ressalva do `tester` no VF-098) · `.claude/docs/QA.md`.
 - [ ] **VF-122 · Testar o caminho negativo da guarda de `tests/db/env.ts`** · **baixo** — `assertLocalSupabaseUrl` é a barreira que impede um teste de gravar em produção e, com o `.env.test` fora do versionamento (D26), é a **única**. Hoje só é exercitada no caminho válido. Testar em `tests/db/env.test.ts` (projeto `unit`, sem Docker): URL remota recusada, URL inválida recusada, os truques `http://127.0.0.1@evil.com` e `http://evil.com#127.0.0.1` recusados, a mensagem de variável faltando e o fato de a recusa **chegar ao terminal**. Avisar no arquivo para ninguém reintroduzir o acesso a `error.stack` em `tests/db/global-setup.ts` (ver VF-124). Origem: `revisão` (ressalva do `tester` no VF-098) · `tests/db/env.ts`.
 - [ ] **VF-123 · `supabase db reset` avisa que falta `supabase/seed.sql`** · **baixo** — o `supabase/config.toml` tem `[db.seed] sql_paths = ["./seed.sql"]` e o arquivo não existe, então todo `db reset` imprime `no files matched pattern: supabase/seed.sql`. Inofensivo, mas é ruído que parece erro. Resolver com `sql_paths = []` (o seed de teste é o do Vitest, em `tests/db/seed.ts`) ou criando um `seed.sql` vazio com comentário. Origem: `análise` (sessão do VF-098) · `supabase/config.toml`.
 - [ ] **VF-124 · Acompanhar o bug do `extractInlineSourceMap` no Vite/Vitest** · **baixo** — erro lançado no `globalSetup` tem a mensagem engolida (o Vite quebra em `extractInlineSourceMap` e imprime um `TypeError` no lugar). O `tests/db/global-setup.ts` contorna escrevendo `error.message` em stderr — **sem** tocar em `error.stack`, que é o que dispara o bug. Quando a correção subir upstream, o contorno pode sair. Origem: `análise` (sessão do VF-098) · `tests/db/global-setup.ts`.
+
+- [ ] **VF-125 · Retrospectiva do VF-085 não registrada em `APRENDIZADOS.md`** · **baixo** — o PR #41 fechou em **4 rodadas** do `reviewer`, e a rodada 4 obriga retrospectiva pelo `dev-workflow.md` (D8). O `.claude/docs/APRENDIZADOS.md` segue com "Nenhuma retrospectiva ainda" nas duas seções, e nenhuma ação preventiva foi registrada. A causa raiz está descrita no corpo do PR #41: a demanda do board prescrevia a solução errada ("reagir só a `SIGNED_IN`/`SIGNED_OUT`/`USER_UPDATED`"), e descobrir que `SIGNED_IN` também é emitido na recuperação do storage e na volta do foco da aba levou rodadas. A ação preventiva candidata é não prescrever solução no texto do board quando o comportamento da biblioteca não foi conferido. Origem: `processo` (conferido em 03/12/2026).
 
 _O **VF-120** foi cancelado em 08/11/2026: registrava uma exceção para versionar o `.env.test`, que deixou de existir com a D26. O ID fica sem uso._
 
@@ -166,8 +165,7 @@ _O **VF-120** foi cancelado em 08/11/2026: registrava uma exceção para version
 
 ### Ambiente e ferramentas
 
-- [ ] **VF-060 · Node local na versão 24** — a máquina local roda Node 22; `engines` e `.nvmrc` pedem 24.x. Origem: `análise`.
-- [ ] **VF-061 · `package-lock.json` solto na pasta home** (`~/package-lock.json`) — faz o Next inferir a raiz errada do workspace (aviso no lint e no build). Origem: `análise`.
+- [ ] **VF-060 · Node local divergente do `engines`** — a divergência **inverteu de sinal** na máquina nova (conferido em 03/12/2026): o padrão agora é **Node 26.14.0**, *acima* do `engines: 24.x` e do `.nvmrc` (`24`); a v24.23.0 existe no nvm, mas não é a padrão. O CI roda Node 24. **Decisão sua:** subir `engines`/`.nvmrc`/CI para 26, ou fixar o 24 como padrão local (`nvm alias default 24`). Enquanto isso, as sessões precisam prefixar os comandos com `export PATH="$HOME/.nvm/versions/node/v24.23.0/bin:$PATH"` — e os prompts antigos citam `v24.14.0`, que não existe nesta máquina. Origem: `análise`.
 - [ ] **VF-109 · Tela de auditoria no admin** — hoje o `audit_log` só pode ser lido pela API ou pelo SQL Editor. Depende das respostas em **Perguntas em aberto**. Origem: `revisão` (VF-093).
 - [ ] **VF-064 · Portar comandos e agentes do Cursor para o Claude Code** — `reviewer`, `qa-tester` e `verifier` já viraram os agentes `reviewer` e `tester` (VF-004). Faltam `.cursor/commands` (commit, create-pr, qa, add-church, build-check…), o agente `data-auditor` e as `.cursor/skills`. Origem: `análise`.
 
@@ -217,6 +215,13 @@ _O **VF-120** foi cancelado em 08/11/2026: registrava uma exceção para version
 ---
 
 ## Concluído
+
+### Dezembro/2026
+
+- [x] **VF-085 + VF-104** · `AuthProvider` com uma fonte só de carregamento (dedupe por identidade da sessão, guarda de corrida e prazo de 8 s), `supabase-js` fora do bundle do visitante anônimo por `import()` dinâmico (First Load JS das páginas públicas: 222 kB → 168 kB, ISR preservado) e permissão da UI **por tipo de dado** em `canEditChurchData` (identidade da igreja e clero só do admin — D3, D11, D14, D15). 26 mutantes dirigidos, todos mortos; 4 rodadas de revisão (ver VF-125) — PR #41 (03/12)
+- [x] **VF-108** · Retenção de 2 anos e anonimização do `audit_log` (D22): trigger `profiles_anonymize_audit_log` mascara nome e e-mail em todo o log ao excluir um editor, inclusive no registro do próprio `DELETE`; `anonymize_profiles_in_audit_log()` serve ao trigger e ao backfill dos perfis já excluídos; `purge_audit_log()` sem parâmetro e com `EXECUTE` só para o `service_role`. `actor_id` e `record_pk` continuam no log. 14 testes novos no projeto `db` (59 no total), validados por mutação dirigida. **Agendamento da limpeza em aberto** (`pg_cron` ou job externo); até existir, `select public.purge_audit_log();` manual (migration `019`) — PR #42 (03/12)
+- [x] **VF-061** · `package-lock.json` solto na pasta home: não existe na máquina nova, e o `npm run build` não emite mais o aviso de raiz do workspace (conferido em 03/12)
+- [x] Regras: rodapé "Generated with Claude Code" proibido no corpo do PR e conferência de `gh auth status` antes de abrir PR (a conta ativa do `gh` é por host, não por diretório) — PR #43 (02/12)
 
 ### Novembro/2026
 
