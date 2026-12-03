@@ -36,3 +36,4 @@ O projeto é organizado por **domínio/feature**, não por tipo de arquivo. Deta
 
 - Nunca importar `service-role.ts` em código de cliente (o `server-only` quebra o build).
 - Server Actions que alteram dados checam o papel no servidor (ex.: `requireAdmin()`), além do RLS.
+- **Rota nova que leia a sessão no servidor (`lib/supabase/server.ts`) precisa entrar no `matcher` de `middleware.ts`** (hoje `/admin/:path*` e `/login`, VF-086). Fora do matcher não há renovação de token, e o `setAll` do cliente de `server.ts` falha em silêncio em Server Component, que não pode gravar cookies: o token novo se perde, o antigo já foi trocado e o usuário é deslogado sem erro em lugar nenhum. Server Action grava cookies por conta própria, então só o Server Component depende do matcher.
