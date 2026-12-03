@@ -16,7 +16,8 @@ import { vi } from "vitest";
  *   componente de cliente (ex.: `AuthProvider`), o efeito não trata esse erro:
  *   ele vira rejeição não tratada, e a mensagem aparece na seção de
  *   "unhandled errors" do Vitest, não na asserção que falhou.
- * - A resposta é `{ data, error }` — `ok(data)` é o atalho para `error: null` —
+ * - A resposta é `{ data, error }` — `ok(data)` é o atalho para `error: null`,
+ *   e `okCount(n)` o das consultas de contagem (`count: "exact"`) —
  *   ou `{ reject: Error }`, que simula a promessa da consulta sendo rejeitada
  *   (ex.: `fetch` falhou sem que o supabase-js convertesse a falha em `error`).
  * - `user`, `userError`, `signInError` e `signOutError` configuram o `auth`
@@ -81,6 +82,11 @@ import { vi } from "vitest";
 export interface FakeQueryResult {
   data: unknown;
   error: { message: string } | null;
+  /**
+   * Total devolvido por `select("*", { count: "exact", head: true })`. Só as
+   * consultas de contagem (ex.: o dashboard do admin) leem este campo.
+   */
+  count?: number | null;
 }
 
 /**
@@ -104,6 +110,11 @@ export function ok(data: unknown): FakeQueryResult {
   return { data, error: null };
 }
 
+/** Resposta de uma contagem (`count: "exact"`, `head: true`), sem erro. */
+export function okCount(count: number | null): FakeQueryResult {
+  return { data: null, error: null, count };
+}
+
 /** Uma chamada encadeada no builder de uma consulta. */
 export interface FakeQueryCall {
   method: string;
@@ -121,8 +132,12 @@ export interface FakeSupabaseOptions {
   responses?: FakeTableResponses;
   /** Usuário devolvido por `auth.getUser()`; ausente ou `null` = sem sessão. */
   user?: { id: string } | null;
-  /** Erro devolvido por `auth.getUser()` (ex.: Auth fora do ar). */
-  userError?: { message: string } | null;
+  /**
+   * Erro devolvido por `auth.getUser()`. O `name` distingue o erro de sessão
+   * ausente (`AuthSessionMissingError`, que o supabase-js devolve para todo
+   * visitante) do Auth fora do ar (`AuthRetryableFetchError`).
+   */
+  userError?: { message: string; name?: string; status?: number } | null;
   /**
    * `false` deixa o ouvinte de `onAuthStateChange` sem o `INITIAL_SESSION`
    * automático, para simular a entrega que o `auth-js` não garante (Web Lock

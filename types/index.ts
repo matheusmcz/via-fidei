@@ -1,4 +1,10 @@
 export type {
+  AdminCounts,
+  ChurchOption,
+  EditorDetail,
+  EditorSummary,
+} from "./admin";
+export type {
   Activity,
   Church,
   ChurchContact,

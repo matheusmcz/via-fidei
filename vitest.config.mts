@@ -47,6 +47,12 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./", import.meta.url)),
+      // Ver `tests/setup/server-only.ts`: sem a condição `react-server` do
+      // Next, o pacote real lança ao ser importado e nenhum módulo
+      // só-servidor poderia ser testado.
+      "server-only": fileURLToPath(
+        new URL("./tests/setup/server-only.ts", import.meta.url),
+      ),
     },
   },
   test: {
