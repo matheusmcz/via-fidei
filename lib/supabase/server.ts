@@ -19,8 +19,10 @@ export async function createClient() {
               cookieStore.set(name, value, options)
             );
           } catch {
-            // setAll is called from Server Components where cookies cannot be set.
-            // This can be ignored if middleware refreshes sessions.
+            // Server Component não pode gravar cookies. Ignorar só é seguro nas
+            // rotas do `matcher` de `middleware.ts` (`/admin/:path*`, `/login`),
+            // onde o middleware já renovou a sessão antes da renderização —
+            // ver a regra em `.claude/rules/architecture.md` (VF-086).
           }
         },
       },

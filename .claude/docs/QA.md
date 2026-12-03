@@ -63,6 +63,7 @@ npm run test:db           # RLS, triggers e auditoria no Supabase LOCAL (Vitest)
 | CT-012 | `features/auth/admin-actions.integration.test.ts`, `features/auth/admin-validation.test.ts` | Validação da entrada das actions de admin (email, nome, senha, UUIDs); alvo só `role = 'editor'`; `createEditor` ativa o perfil explicitamente |
 | CT-013 | `features/auth/auth-provider.integration.test.tsx`, `features/churches/editor/editor-permissions.integration.test.tsx`, `app/igreja/[slug]/page.integration.test.tsx`, `features/auth/access.test.ts` | Permissão só para perfil ativo e **por tipo de dado** (`canEditChurchData`: identidade da igreja e clero só do admin); perfil desativado tem a sessão encerrada no `AuthProvider`; lápis e "Adicionar" por seção da página da igreja |
 | Sessão no cliente (VF-085) | `features/auth/auth-provider.integration.test.tsx`, `features/auth/session-cookie.test.ts` | Carregamento único no `INITIAL_SESSION`; `SIGNED_IN` da mesma sessão e `TOKEN_REFRESHED` não recarregam; recarga em troca de usuário e no `USER_UPDATED`; `SIGNED_OUT` limpa sem reconsultar; erro de rede, do Auth e dos vínculos deixam a UI como visitante com registro no console; prazo de desistência; supabase-js só baixado com cookie de sessão (incluindo o quase-homônimo do PKCE) |
+| Sessão no middleware (VF-086, CT-016) | `lib/supabase/middleware.integration.test.ts` | `getClaims()` confere o JWT sem chamar `getUser()`; cookies da requisição chegam ao cliente; token renovado vai para a resposta e para a requisição; visitante anônimo não gera chamada nem erro; renovação recusada (ou exceção do `getClaims`, inclusive algo que não é `Error`) é registrada e a requisição segue com 200 |
 | 404 | `tests/e2e/public-pages.spec.ts` | `/igreja/nao-existe` responde 404 com "Igreja não encontrada" |
 | Ícones (VF-090) | `tests/e2e/icons.spec.ts` | O `<head>` aponta `icon` e `apple-touch-icon` para `/icon.png` (32x32) e `/apple-icon.png` (180x180), nenhum `<link>` para o logo; ícones e logo respondem 200 como PNG e leves (até 5 KB, 15 KB e 50 KB) |
 | Erro (VF-092) | `app/error.integration.test.tsx`, `app/global-error.integration.test.tsx`, `features/theme/theme-script.integration.test.ts` | Mensagem para o fiel sem `error.message`; "Tentar novamente" chama `router.refresh()` e `reset()`; só o `digest` vai para o console; `global-error` com `lang="pt-BR"` e tema escuro salvo; script de tema autossuficiente |
@@ -377,6 +378,22 @@ Os mapeamentos das queries (`getChurches`, `getChurchSlugs`, `getChurchBySlug`, 
 - [ ] As edições que o editor excluído fez em outras tabelas (ex.: telefone de igreja) continuam no log, com `actor_id` preenchido e sem marcador
 - [ ] `select public.purge_audit_log();` só roda com a role do SQL Editor ou com a chave de service role: admin logado e `anon` recebem erro de permissão
 - [ ] O agendamento da limpeza **não** foi criado pela migration (é passo à parte, seção 5 da `019`)
+
+---
+
+### CT-016: Sessão renovada no middleware (VF-086)
+
+**Onde:** `/admin/*`, `/login` e as páginas públicas. Precisa de login (admin e editor); o e2e logado só vem no VF-117.
+
+**Verificações:**
+
+- [ ] Logado como admin, navegar entre `/admin`, `/admin/usuarios` e `/admin/usuarios/[id]` várias vezes: as páginas carregam e a sessão continua de pé
+- [ ] Logado como editor, navegar pelas páginas públicas (`/`, `/clero`, `/igreja/*`) e voltar para `/admin`: o editor continua indo para `/` e os lápis das seções dele continuam aparecendo
+- [ ] Deixar a aba aberta por mais de 1 h (o tempo de vida do access token) e navegar de novo em `/admin`: continua logado, sem voltar para `/login`
+- [ ] Fechar o navegador, esperar o access token expirar, reabrir direto em `/admin`: a sessão é renovada e a página carrega (o `Set-Cookie` com `sb-…-auth-token` aparece na aba Network)
+- [ ] Encerrar a sessão pelo Dashboard do Supabase (ou desativar o perfil) e recarregar `/admin`: vai para `/login` ou para `/`, e o motivo da renovação recusada aparece no log de funções da Vercel
+- [ ] Nas páginas públicas não há `Set-Cookie` de sessão nem requisição a `/auth/v1/user` vinda do servidor: o middleware não roda nelas
+- [ ] Com o relógio do aparelho adiantado em 5 min, logar e navegar em `/admin`: a página carrega (ou vai para `/login`), **nunca** responde 500 — o `getClaims()` lança nesse cenário e o middleware trata
 
 ---
 
