@@ -7,7 +7,7 @@ import {
   parseCreateEditorInput,
   parseEditorChurchesInput,
   parseEditorId,
-} from "./admin-validation";
+} from "./validation";
 
 const CHURCH_A = "3f1c2b7e-8d4a-4f6b-9a2c-1e5d7f8a9b0c";
 const CHURCH_B = "a7e9d1c3-5b2f-4e8a-b6d4-0c9f8e7d6a5b";

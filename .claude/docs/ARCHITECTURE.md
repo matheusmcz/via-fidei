@@ -89,6 +89,7 @@ O Next.js só injeta no **bundle do browser** variáveis com prefixo `NEXT_PUBLI
 | [`lib/supabase/service-role.ts`](../../lib/supabase/service-role.ts) | Cliente privilegiado (service role) — só servidor |
 | [`lib/supabase/queries/churches.ts`](../../lib/supabase/queries/churches.ts) | `getChurches`, `getChurchBySlug` (consulta aninhada única, com `cache()` do React), `getChurchSlugs`; `toChurch` mapeia a linha de `churches` para as duas primeiras |
 | [`lib/supabase/queries/clergy.ts`](../../lib/supabase/queries/clergy.ts) | `getAllClergyWithChurch` |
+| [`lib/supabase/queries/admin.ts`](../../lib/supabase/queries/admin.ts) | Leituras do painel (VF-091), com o cliente **da sessão**: `getAdminCounts`, `getEditors`, `getEditorById`, `getEditorChurchIds`, `getChurchOptions`. Ficam fora do barrel `queries/index.ts`, que só exporta as leituras públicas |
 | [`supabase/migrations/*.sql`](../../supabase/migrations/) | Schema + RLS (`008_rls_policies.sql`) |
 
 ---
@@ -118,9 +119,9 @@ Contém rotas, layouts e páginas da aplicação.
 - `igreja/[slug]/not-found.tsx` - Página 404 customizada
 - `clero/page.tsx` - Listagem geral de clérigos com filtro alfabético
 - `login/page.tsx` - Página de login (rota escondida, sem link na UI)
-- `admin/layout.tsx` - Layout admin com verificação de papel (sem sessão → `/login`; não admin → `/`) e `AdminHeader`
-- `admin/page.tsx` - Dashboard admin com estatísticas (igrejas, editores, clérigos)
-- `admin/usuarios/` - Lista, detalhe (ativar/desativar, vínculos com igrejas) e criação de editores
+- `admin/layout.tsx` - Layout admin com verificação de papel por `checkAdminRouteAccess()` (`features/admin/admin-access.ts`, que usa `isActiveAdmin`): sem sessão → `/login`; não admin ativo → `/`; falha ao ler o perfil **lança** (cai no `error.tsx`, nunca vira falta de permissão). Mais o `AdminHeader`
+- `admin/page.tsx` - Dashboard admin com estatísticas (igrejas, editores, clérigos) vindas de `getAdminCounts()`
+- `admin/usuarios/` - Lista, detalhe (ativar/desativar, vínculos com igrejas) e criação de editores. Todas são Server Components e leem por `lib/supabase/queries/admin.ts` (VF-091); os componentes interativos ficam em `features/admin`
 
 ### `/features` - Features do domínio
 
@@ -182,13 +183,19 @@ Cada feature agrupa componentes, hooks e lógica relacionados.
 - `access.ts` - Regras puras de acesso pelo perfil: destino do login, `canEditChurch`, `canEditChurchData` + `ADMIN_ONLY_CHURCH_DATA` (permissão por tipo de dado, D3), admin/editor ativo e alvo das ações de admin (só `role = 'editor'`)
 - `session-cookie.ts` - `hasAuthTokenCookie`: regra pura que reconhece o cookie de sessão do `@supabase/ssr` (VF-085)
 - `actions.ts` - Server Actions de login/logout
-- `admin-actions.ts` - Server Actions para gestão de editores (admin)
-- `admin-validation.ts` - Schemas zod e funções puras de validação da entrada das actions de admin
 - `types.ts` - Tipos (UserRole, UserProfile, AuthContextValue, ChurchDataKind)
 
 **`/features/admin`** - Área administrativa
 
 - `admin-header.tsx` - Header do painel `/admin` (mesmo padrão do header público: logo, navegação com ícones, link ativo destacado e botão de tema). No mobile mostra só os ícones (textos em `sr-only`); a partir de `md` mostra os textos.
+- `admin-access.ts` - Checagem de admin no servidor (VF-091): `requireAdmin()` para as Server Actions (devolve o cliente da sessão ou a mensagem da recusa) e `checkAdminRouteAccess()` para o layout (`anonymous` | `denied` | `granted`). A regra é a `isActiveAdmin` de `features/auth/access.ts`; aqui só a leitura da sessão e do perfil. Erro do `getUser()` é classificado: sessão ausente, expirada ou inválida é visitante; `AuthRetryableFetchError` ou status 5xx é falha de infraestrutura e lança. É `server-only` e fica **fora** do barrel, porque o barrel também serve Client Components
+- `actions.ts` - Server Actions para gestão de editores (admin), antes em `features/auth/admin-actions.ts`
+- `validation.ts` - Schemas zod e funções puras de validação da entrada das actions de admin, antes em `features/auth/admin-validation.ts`
+- `new-editor-form.tsx` - Formulário de `/admin/usuarios/novo` (Client Component); recebe as igrejas por prop e repete os limites de tamanho do `validation.ts` em `maxLength`
+- `editor-church-manager.tsx` - Seleção e "Salvar vínculos" do editor
+- `church-checkbox-list.tsx` - Caixa de seleção das igrejas, compartilhada pelos dois formulários, com estado vazio ("Nenhuma igreja cadastrada ainda.")
+- `toggle-active-button.tsx` - "Desativar"/"Ativar" do editor
+- `linked-churches-summary.ts` - Regra pura do resumo "N igrejas vinculadas" no card da listagem
 
 **`/features/theme`** - Tema da aplicação
 
@@ -284,6 +291,11 @@ Tipos e interfaces compartilhados.
   - `ReligiousOrderSuffix` - Ordem religiosa ("OFM", "SJ", "OP", "OSB", etc.)
   - `ChurchMinistry` - Grupo, movimento ou pastoral (`{ id, label, acronym? }`)
   - `ChurchMinistries` - Ministérios por categoria (`{ groups?, movements?, pastorals? }`)
+- `admin.ts` - Tipos do painel (VF-091), como as queries de `lib/supabase/queries/admin.ts` os devolvem:
+  - `AdminCounts` - Totais do dashboard (`{ churches, editors, clergy }`)
+  - `ChurchOption` - Igreja nas listas de seleção (`{ id, name }`)
+  - `EditorSummary` - Editor da listagem, com `churchNames`
+  - `EditorDetail` - Editor da página de detalhe, com `createdAt`
 - `index.ts` - Re-exporta todos os tipos
 
 ### `/data` - Dados estáticos (legado)
@@ -355,7 +367,7 @@ Stack definida na D9. Nenhum teste grava no Supabase de **produção**: quem gra
 | Banco (RLS e triggers) | `tests/db/*.db.test.ts` | `npm run test:db` | Vitest, node, Supabase **local** (Docker). **Opt-in**, fora do `npm test` e do CI |
 | E2E | `tests/e2e/*.spec.ts` | `npm run test:e2e` | Playwright, Chromium, `next start` na porta 3203 |
 
-- [`vitest.config.mts`](../../vitest.config.mts): três projetos (`unit`, `integration` e `db`) e o alias `@/` igual ao do `tsconfig`. Unitário é sempre `.ts`; teste que renderiza componente é integração.
+- [`vitest.config.mts`](../../vitest.config.mts): três projetos (`unit`, `integration` e `db`) e o alias `@/` igual ao do `tsconfig`. Unitário é sempre `.ts`; teste que renderiza componente é integração. Um segundo alias troca o pacote `server-only` pelo arquivo vazio `tests/setup/server-only.ts` (VF-091): fora da condição `react-server` do Next o pacote real lança, e sem o alias nenhum módulo só-servidor (`features/admin/admin-access.ts`, `lib/supabase/queries/admin.ts`) poderia ser testado.
 - [`playwright.config.ts`](../../playwright.config.ts): sobe `npm run build && npm run start -- -p 3203`; `E2E_SKIP_BUILD=1` reaproveita o `.next`, `E2E_PORT` troca a porta e `E2E_REUSE_SERVER=1` usa um servidor já aberto (desligado por padrão, porque outra worktree pode estar na porta).
 - `tests/setup/env.ts`: apaga as variáveis do Supabase antes dos testes do Vitest, para que nenhum teste alcance o banco real (local e CI se comportam igual).
 - `tests/setup/dom.ts`: matchers do jest-dom, `cleanup` entre testes e stubs de APIs que o jsdom não tem (usadas pelo Radix).
@@ -437,6 +449,7 @@ O `grep` não é enfeite: `status -o env` também imprime `DB_URL`, `JWT_SECRET`
 4. **Sessão autenticada**: `lib/supabase/server.ts` (cookies) — login, `/admin`, Server Actions; **`middleware.ts`** na raiz renova tokens antes das rotas.
 5. **ISR** com `revalidate = 60` nas páginas que consomem Supabase.
    - **Erro do Supabase lança; "não encontrado" é `null`.** As queries de `lib/supabase/queries/` nunca transformam erro (projeto pausado, rede, falta de permissão/GRANT) em lista vazia ou `null`: lançam o erro, e com ISR o Next mantém a última versão boa em cache. Linhas filtradas pelo RLS não geram erro: chegam como `null` ou lista vazia. Só a ausência de linha vira `null` (ex.: `getChurchBySlug` usa `.maybeSingle()`), e só esse caso leva ao `notFound()`.
+   - A regra vale também para o painel (`queries/admin.ts`, VF-091), que não tem ISR: nas rotas dinâmicas de `/admin/*` o erro aparece no `error.tsx`, em vez de virar contagem zero, lista de editores vazia ou 404 do editor. Contagem que volta sem total também lança, porque exibir zero afirmaria que a tabela está vazia.
    - **Página da igreja: uma ida ao banco por render (VF-084).** `getChurchBySlug` faz uma consulta só em `churches`, com as seções embutidas pelo PostgREST: `schedule_events(*)`, `activities(*, activity_schedules(*))`, `church_clergy(*, clergy(*))` (sem filtro de `is_active`: o `end_date` alimenta o histórico) e `church_ministries(*, ministries(*))`. Falta de permissão em uma tabela embutida é erro da consulta inteira, e lança. A ordem das relações é explícita (`order` com `referencedTable`): horários por `time`; atividades, clero e ministérios por `created_at` (ordem de cadastro) e depois `id` (desempate de linhas do mesmo insert), porque a página exibe atividades e ministérios na ordem recebida e os empates de `sortClergyByRole`/`sortClergyByStartDate` também a seguem. A função é envolvida em `cache()` do React: `generateMetadata` e a página chamam com o mesmo slug e a consulta roda uma vez por requisição (fora de uma requisição do React, como nos testes, não memoiza).
 6. **UI com estado local**: `features/churches` com busca/filtro/paginação em `useState` após hidratação (dados já vindos do servidor).
 
@@ -560,7 +573,7 @@ Migration `019`. Duas regras, separadas de propósito: a **anonimização** é a
 
 **Anonimização ao excluir um editor.** `profiles` guarda nome e e-mail, e o log guardava os dois: o `INSERT` do perfil traz a linha inteira em `new_data`, cada `UPDATE` dessas colunas traz o valor antigo e o novo, e o `DELETE` traz a linha inteira em `old_data`. Ao excluir um perfil, o trigger `profiles_anonymize_audit_log` (`AFTER DELETE … FOR EACH ROW`, função `anonymize_profile_in_audit_log()`) troca **nome e e-mail** por `[anonimizado]` em todos os registros daquele perfil, inclusive no do próprio `DELETE`.
 
-- **Fica no banco, não na aplicação:** não existe tela de exclusão de editor. As chamadas a `auth.admin.deleteUser` em `features/auth/admin-actions.ts` só desfazem a criação; a exclusão real vem do painel do Supabase, que apaga o `auth.users` e leva o `profiles` em cascata. Um trigger alcança qualquer **`DELETE`**: painel, SQL Editor, API e cascata.
+- **Fica no banco, não na aplicação:** não existe tela de exclusão de editor. As chamadas a `auth.admin.deleteUser` em `features/admin/actions.ts` só desfazem a criação; a exclusão real vem do painel do Supabase, que apaga o `auth.users` e leva o `profiles` em cascata. Um trigger alcança qualquer **`DELETE`**: painel, SQL Editor, API e cascata.
 - **O que escapa:** `TRUNCATE public.profiles` (não dispara trigger por linha, e a `017` já o deixa fora do log) e o trigger desabilitado à mão. O remédio é o backfill, que acha qualquer perfil que não existe mais: `select public.anonymize_profiles_in_audit_log();` — reaplicar a `019` faz o mesmo.
 - **Uma função só:** `anonymize_profiles_in_audit_log(p_profile_id uuid default null)` serve aos dois usos — com o id, os registros daquele perfil (o trigger); sem argumento, os de todo perfil que não existe mais (o backfill). Assim a regra de "o que anonimizar" não existe em duas cópias que podem divergir. O filtro `table_name = 'profiles'` é parte da regra: `churches.name` e `clergy.name` são dado público, fora da D22, e seriam mascarados sem ele — a seção 4 do roteiro tem uma igreja de controle para isso.
 - **Ordem dos triggers importa.** Triggers `AFTER … FOR EACH ROW` da mesma tabela disparam em ordem alfabética do nome, e `audit_log_changes` < `profiles_anonymize_audit_log`: quando a anonimização roda, o registro do `DELETE` já está gravado e entra nela. Renomear o trigger para algo anterior a `audit_log_changes` deixaria justamente esse registro com nome e e-mail — a seção 0 do roteiro de verificação confere a ordem pelos nomes reais.
@@ -592,13 +605,14 @@ Migration `019`. Duas regras, separadas de propósito: a **anonimização** é a
 
 ### Gestão de editores (admin)
 
-- Dashboard `/admin`, lista `/admin/usuarios`, detalhe `/admin/usuarios/[id]`, novo `/admin/usuarios/novo`.
+- Dashboard `/admin`, lista `/admin/usuarios`, detalhe `/admin/usuarios/[id]`, novo `/admin/usuarios/novo`. Desde o VF-091 as quatro são **Server Components** e leem por `lib/supabase/queries/admin.ts`; nenhuma monta consulta Supabase na página, e a lista de igrejas do formulário de novo editor vem do servidor, não mais do cliente do browser.
 - Criação de editor pelo painel usa `createServiceRoleClient()` para `auth.admin.createUser` (email já confirmado) e vincula as igrejas selecionadas; se o perfil ou os vínculos falharem, o usuário é removido do Auth.
-- Todas as Server Actions de `admin-actions.ts` checam se quem chama é admin ativo (`requireAdmin`), além do RLS.
-- **Validação da entrada (VF-083):** schemas zod em `features/auth/admin-validation.ts` (funções puras `parseCreateEditorInput`, `parseEditorId`, `parseEditorChurchesInput`). Nome com `trim`, de 1 a 120 caracteres; email com `trim`, em minúsculas e em formato válido; senha de 6 a 72 caracteres (mínimo padrão do Supabase Auth e limite do bcrypt), sem `trim`; `editorId` e `churchIds` no formato UUID do Postgres (`z.guid()`), normalizados em minúsculas, igrejas repetidas removidas, no máximo 500. A primeira mensagem de erro volta para a tela.
+- Todas as Server Actions de `features/admin/actions.ts` checam se quem chama é admin ativo (`requireAdmin`, em `features/admin/admin-access.ts`), além do RLS. Falha ao ler o perfil de quem chama devolve "Não foi possível carregar o seu perfil. Tente novamente.", não "Acesso negado".
+- **Validação da entrada (VF-083):** schemas zod em `features/admin/validation.ts` (funções puras `parseCreateEditorInput`, `parseEditorId`, `parseEditorChurchesInput`). Nome com `trim`, de 1 a 120 caracteres; email com `trim`, em minúsculas e em formato válido; senha de 6 a 72 caracteres (mínimo padrão do Supabase Auth e limite do bcrypt), sem `trim`; `editorId` e `churchIds` no formato UUID do Postgres (`z.guid()`), normalizados em minúsculas, igrejas repetidas removidas, no máximo 500. A primeira mensagem de erro volta para a tela.
 - **Alvo só editor:** `toggleEditorActive` e `updateEditorChurches` carregam o perfil alvo e só aceitam `role = 'editor'` (`isEditorTarget`); um admin, inclusive o próprio, é tratado como "Editor não encontrado". Assim o admin não se tranca fora do painel por essas ações. O `update` do status filtra `role = 'editor'` e confirma a linha atualizada.
 - `createEditor` ativa o perfil explicitamente (`role = 'editor'`, `is_active = true`) e confirma que a linha foi atualizada; se falhar, remove o usuário do Auth.
-- Erros das ações de ativar/desativar e de salvar vínculos aparecem na tela, abaixo do botão (sem `alert()`).
+- Erros das ações de ativar/desativar, de salvar vínculos e de criar editor aparecem na tela, abaixo do botão ou do formulário (sem `alert()`).
+- O formulário de novo editor limita `maxLength` de nome (120), email (254) e senha (72), com as constantes do `validation.ts`: é conveniência da UI, e quem recusa de fato é o zod na action.
 - Vincular/desvincular igrejas, ativar/desativar editor. Atalho **Gerenciar editores** na página da igreja para admin (`AdminChurchLink`).
 - Layout responsivo com `AdminHeader` (`features/admin`): grids de 1 coluna no mobile, 3 no dashboard a partir de `sm` e 2/3 na lista de editores (`md`/`xl`).
 - Na Vercel, `SUPABASE_SERVICE_ROLE_KEY` precisa estar definida (Production e Preview) para o formulário de novo editor funcionar.

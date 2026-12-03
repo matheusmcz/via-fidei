@@ -1,5 +1,5 @@
 import { AdminHeader } from "@/features/admin";
-import { createClient } from "@/lib/supabase/server";
+import { checkAdminRouteAccess } from "@/features/admin/admin-access";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -13,23 +13,12 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
+  const access = await checkAdminRouteAccess();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (access === "anonymous") {
     redirect("/login");
   }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, is_active")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile || profile.role !== "admin" || !profile.is_active) {
+  if (access === "denied") {
     redirect("/");
   }
 

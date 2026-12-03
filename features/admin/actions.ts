@@ -1,23 +1,19 @@
 "use server";
 
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 import {
   EDITOR_NOT_FOUND_MESSAGE,
-  isActiveAdmin,
   isEditorTarget,
   type ProfileAccess,
-} from "./access";
+} from "@/features/auth/access";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import type { ServerSupabaseClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "./admin-access";
 import {
   parseCreateEditorInput,
   parseEditorChurchesInput,
   parseEditorId,
-} from "./admin-validation";
-
-type ServerClient = Awaited<ReturnType<typeof createClient>>;
-
-type AdminAccess = { supabase: ServerClient } | { error: string };
+} from "./validation";
 
 type EditorTarget = { editor: ProfileAccess } | { error: string };
 
@@ -28,33 +24,9 @@ function isNoRowsError(error: { code?: string }): boolean {
   return error.code === NO_ROWS_ERROR_CODE;
 }
 
-async function requireAdmin(): Promise<AdminAccess> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "Não autenticado" };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, is_active")
-    .eq("id", user.id)
-    .maybeSingle<ProfileAccess>();
-
-  if (!isActiveAdmin(profile)) {
-    return { error: "Acesso negado" };
-  }
-
-  return { supabase };
-}
-
 /** Carrega o perfil alvo e só o aceita se for `editor` (nunca um admin). */
 async function findEditorTarget(
-  supabase: ServerClient,
+  supabase: ServerSupabaseClient,
   editorId: string,
 ): Promise<EditorTarget> {
   const { data: target, error } = await supabase

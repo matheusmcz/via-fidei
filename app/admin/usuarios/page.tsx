@@ -1,17 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { summarizeLinkedChurches } from "@/features/admin";
+import { getEditors } from "@/lib/supabase/queries/admin";
 import { Plus, UserCircle } from "lucide-react";
 import Link from "next/link";
 
 export default async function EditorsPage() {
-  const supabase = await createClient();
-
-  const { data: editors } = await supabase
-    .from("profiles")
-    .select("*, editor_churches(church_id, churches(name))")
-    .eq("role", "editor")
-    .order("name");
+  const editors = await getEditors();
 
   return (
     <div className="space-y-8">
@@ -32,7 +27,7 @@ export default async function EditorsPage() {
         </Button>
       </div>
 
-      {!editors || editors.length === 0 ? (
+      {editors.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center sm:p-12">
             <UserCircle className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -45,47 +40,34 @@ export default async function EditorsPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {editors.map((editor) => {
-            const churches = (
-              editor.editor_churches as Array<{
-                church_id: string;
-                churches: { name: string };
-              }>
-            ).map((ec) => ec.churches.name);
-
-            return (
-              <Link
-                key={editor.id}
-                href={`/admin/usuarios/${editor.id}`}
-                className="block min-w-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Card className="h-full transition-all hover:shadow-md hover:border-foreground/20">
-                  <CardContent className="space-y-1 p-4 sm:p-6">
-                    <div className="flex items-center gap-2">
-                      <p className="min-w-0 truncate font-medium">
-                        {editor.name || editor.email}
-                      </p>
-                      {!editor.is_active && (
-                        <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
-                          Inativo
-                        </span>
-                      )}
-                    </div>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {editor.email}
+          {editors.map((editor) => (
+            <Link
+              key={editor.id}
+              href={`/admin/usuarios/${editor.id}`}
+              className="block min-w-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Card className="h-full transition-all hover:shadow-md hover:border-foreground/20">
+                <CardContent className="space-y-1 p-4 sm:p-6">
+                  <div className="flex items-center gap-2">
+                    <p className="min-w-0 truncate font-medium">
+                      {editor.name || editor.email}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {churches.length === 0
-                        ? "Nenhuma igreja vinculada"
-                        : churches.length === 1
-                          ? `1 igreja vinculada: ${churches[0]}`
-                          : `${churches.length} igrejas vinculadas`}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
+                    {!editor.isActive && (
+                      <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                        Inativo
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-sm text-muted-foreground">
+                    {editor.email}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {summarizeLinkedChurches(editor.churchNames)}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
         </div>
       )}
     </div>

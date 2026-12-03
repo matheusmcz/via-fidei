@@ -102,7 +102,7 @@ revoke all on function public.audit_log_mask_pii(jsonb) from public, anon, authe
 -- 2. Anonimização ao excluir um editor
 -- ============================================
 -- Por que no banco e não na aplicação: não existe tela de exclusão de editor.
--- As chamadas a auth.admin.deleteUser em features/auth/admin-actions.ts só
+-- As chamadas a auth.admin.deleteUser em features/admin/actions.ts só
 -- desfazem a criação; a exclusão real vem do painel do Supabase, que apaga o
 -- auth.users e leva o profiles em cascata. Um trigger alcança qualquer
 -- DELETE: painel, SQL Editor, API e cascata.
