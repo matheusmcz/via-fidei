@@ -1,11 +1,13 @@
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { EditorChurchManager, ToggleActiveButton } from "@/features/admin";
+import {
+  getChurchOptions,
+  getEditorById,
+  getEditorChurchIds,
+} from "@/lib/supabase/queries/admin";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EditorChurchManager } from "./editor-church-manager";
-import { ToggleActiveButton } from "./toggle-active-button";
 
 interface EditorDetailPageProps {
   params: Promise<{ id: string }>;
@@ -15,30 +17,17 @@ export default async function EditorDetailPage({
   params,
 }: EditorDetailPageProps) {
   const { id } = await params;
-  const supabase = await createClient();
 
-  const [
-    { data: editor },
-    { data: editorChurches },
-    { data: allChurches },
-  ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", id)
-      .eq("role", "editor")
-      .single(),
-    supabase.from("editor_churches").select("church_id").eq("editor_id", id),
-    supabase.from("churches").select("id, name").order("name"),
+  const [editor, linkedChurchIds, allChurches] = await Promise.all([
+    getEditorById(id),
+    getEditorChurchIds(id),
+    getChurchOptions(),
   ]);
 
+  // Só a ausência do editor é 404: falha do Supabase lança na query (VF-030).
   if (!editor) {
     notFound();
   }
-
-  const linkedChurchIds = (editorChurches ?? []).map(
-    (ec: { church_id: string }) => ec.church_id
-  );
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -57,7 +46,7 @@ export default async function EditorDetailPage({
           </h1>
           <p className="mt-2 break-all text-muted-foreground">{editor.email}</p>
         </div>
-        <ToggleActiveButton editorId={editor.id} isActive={editor.is_active} />
+        <ToggleActiveButton editorId={editor.id} isActive={editor.isActive} />
       </div>
 
       <Card>
@@ -66,13 +55,13 @@ export default async function EditorDetailPage({
             <div>
               <p className="text-muted-foreground">Status</p>
               <p className="font-medium">
-                {editor.is_active ? "Ativo" : "Inativo"}
+                {editor.isActive ? "Ativo" : "Inativo"}
               </p>
             </div>
             <div>
               <p className="text-muted-foreground">Criado em</p>
               <p className="font-medium">
-                {new Date(editor.created_at).toLocaleDateString("pt-BR")}
+                {new Date(editor.createdAt).toLocaleDateString("pt-BR")}
               </p>
             </div>
           </div>
@@ -83,8 +72,8 @@ export default async function EditorDetailPage({
         <CardContent className="p-4 sm:p-6">
           <h3 className="text-lg font-semibold mb-4">Igrejas vinculadas</h3>
           <EditorChurchManager
-            editorId={id}
-            allChurches={allChurches ?? []}
+            editorId={editor.id}
+            allChurches={allChurches}
             linkedChurchIds={linkedChurchIds}
           />
         </CardContent>

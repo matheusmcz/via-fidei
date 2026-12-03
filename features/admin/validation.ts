@@ -14,7 +14,8 @@ export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_LENGTH = 72;
 /** Limite técnico do tamanho da lista, bem acima do número de igrejas. */
 export const MAX_CHURCHES_PER_EDITOR = 500;
-const EMAIL_MAX_LENGTH = 254;
+/** Limite do e-mail pelo RFC 5321, o mesmo que o formulário aplica. */
+export const EMAIL_MAX_LENGTH = 254;
 
 export interface CreateEditorInput {
   name: string;

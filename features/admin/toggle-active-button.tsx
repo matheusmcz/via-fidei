@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { toggleEditorActive } from "@/features/auth/admin-actions";
+import { toggleEditorActive } from "./actions";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

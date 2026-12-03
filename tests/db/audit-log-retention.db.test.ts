@@ -9,7 +9,7 @@
  *    trigger `audit_log_changes` da `017` grava com a linha inteira em
  *    `old_data`. `actor_id` e `record_pk` continuam (decisão do usuário,
  *    07/11/2026). Como não existe tela de exclusão de editor — as chamadas a
- *    `deleteUser` em `features/auth/admin-actions.ts` só desfazem a criação —,
+ *    `deleteUser` em `features/admin/actions.ts` só desfazem a criação —,
  *    quem anonimiza é o banco, e o caminho exercido aqui é o real: apagar o
  *    `auth.users` (o que o painel do Supabase faz) e deixar o perfil sair em
  *    cascata.

@@ -1,14 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { updateEditorChurches } from "@/features/auth/admin-actions";
+import type { ChurchOption } from "@/types";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { updateEditorChurches } from "./actions";
+import { ChurchCheckboxList } from "./church-checkbox-list";
 
 interface EditorChurchManagerProps {
   editorId: string;
-  allChurches: Array<{ id: string; name: string }>;
+  allChurches: ChurchOption[];
   linkedChurchIds: string[];
 }
 
@@ -53,22 +55,11 @@ export function EditorChurchManager({
 
   return (
     <div className="space-y-4">
-      <div className="max-h-60 overflow-y-auto border rounded-md p-2 space-y-1">
-        {allChurches.map((church) => (
-          <label
-            key={church.id}
-            className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-accent/50 cursor-pointer text-sm"
-          >
-            <input
-              type="checkbox"
-              checked={selected.has(church.id)}
-              onChange={() => toggle(church.id)}
-              className="rounded"
-            />
-            {church.name}
-          </label>
-        ))}
-      </div>
+      <ChurchCheckboxList
+        churches={allChurches}
+        selected={selected}
+        onToggle={toggle}
+      />
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">

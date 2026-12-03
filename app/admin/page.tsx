@@ -1,24 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
+import { getAdminCounts } from "@/lib/supabase/queries/admin";
 import { cn } from "@/lib/utils";
 import { Church, Users } from "lucide-react";
 import Link from "next/link";
 
 export default async function AdminDashboard() {
-  const supabase = await createClient();
-
-  const [
-    { count: churchCount },
-    { count: editorCount },
-    { count: clergyCount },
-  ] = await Promise.all([
-    supabase.from("churches").select("*", { count: "exact", head: true }),
-    supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true })
-      .eq("role", "editor"),
-    supabase.from("clergy").select("*", { count: "exact", head: true }),
-  ]);
+  const counts = await getAdminCounts();
 
   return (
     <div className="space-y-8">
@@ -32,18 +19,18 @@ export default async function AdminDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           title="Igrejas"
-          value={churchCount ?? 0}
+          value={counts.churches}
           icon={<Church className="h-5 w-5 text-muted-foreground" />}
         />
         <StatCard
           title="Editores"
-          value={editorCount ?? 0}
+          value={counts.editors}
           icon={<Users className="h-5 w-5 text-muted-foreground" />}
           href="/admin/usuarios"
         />
         <StatCard
           title="Clérigos"
-          value={clergyCount ?? 0}
+          value={counts.clergy}
           icon={<Users className="h-5 w-5 text-muted-foreground" />}
         />
       </div>

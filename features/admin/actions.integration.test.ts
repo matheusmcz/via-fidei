@@ -8,13 +8,16 @@ import {
   type FakeQueryResult,
   type FakeTableResponses,
 } from "@/tests/fixtures/supabase";
+import {
+  EDITOR_NOT_FOUND_MESSAGE,
+  PROFILE_UNAVAILABLE_MESSAGE,
+} from "@/features/auth/access";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EDITOR_NOT_FOUND_MESSAGE } from "./access";
 import {
   createEditor,
   toggleEditorActive,
   updateEditorChurches,
-} from "./admin-actions";
+} from "./actions";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/service-role", () => ({
@@ -172,6 +175,16 @@ describe("createEditor", () => {
 
     await expect(createEditor(editorForm())).resolves.toEqual({
       error: "Acesso negado",
+    });
+    expect(authAdmin.createUser).not.toHaveBeenCalled();
+  });
+
+  it("não confunde falha ao ler o perfil do admin com falta de permissão", async () => {
+    mockServerClient([{ data: null, error: { message: "fetch failed" } }]);
+    const authAdmin = mockServiceRole();
+
+    await expect(createEditor(editorForm())).resolves.toEqual({
+      error: PROFILE_UNAVAILABLE_MESSAGE,
     });
     expect(authAdmin.createUser).not.toHaveBeenCalled();
   });
